@@ -92,8 +92,11 @@ curl -X POST localhost:8000/replenishment -H "Content-Type: application/json" \
 
 - The dataset has no inventory, lead times or costs. Stock on hand is an API input; replenishment is a
   standard order-up-to policy, not an optimised one.
-- Safety stock assumes independent daily errors (σ·√days). Real errors are autocorrelated, so risk is
-  understated; the upgrade is an empirical quantile of backtest errors summed over the protection window.
+- Safety stock uses the empirical quantile of backtest errors summed over the protection window
+  (`artifacts/window_z.json`), not σ·√days: daily errors are autocorrelated. Measured on the 4-fold
+  backtest, the 95 % multiplier is 1.07× the normal rule for a 1-day window, 1.24× for 3 days,
+  1.72× for 9 days (2-day lead + 7-day review) and 2.04× for 14 days. The quantiles are in-sample
+  w.r.t. the backtest (per-series σ from the same errors) and cover only 4 folds.
 - The live forecast window is 2017-08-16…08-29 (the competition test period). Its actual sales are not
   public, so live accuracy is shown only for actuals posted to `/actuals`.
 - Product family is a category, not a SKU. SKU-level demand is sparser and would need intermittent-demand
