@@ -11,3 +11,8 @@
 - [x] Retrained 2026-12-11; `window_z.json` ratio vs σ·√days measured (1.07× at 1 day … 2.04× at 14 days, p95); README caveat updated
 - [x] Holiday features `days_to_hol`/`days_from_hol` (national, capped 30), retrained 2026-12-11: holiday WAPE 0.182 → 0.179, overall XGBoost 0.1129 → 0.1129 (no gain). Holiday × family not added: trees already split on family × hol_national; gap is not closed (see PROGRESS)
 - [x] CI workflow `.github/workflows/ci.yml` (2026-12-11): runs `pytest --ignore=tests/test_api.py`; test_core uses synthetic data, no download needed. Not yet run on GitHub (no push); test_api excluded because model files are gitignored
+
+## Approved 2026-12-11 (user approved the night-run proposals, top to bottom)
+- [ ] Held-out check for window quantiles: fit `window_z` on 3 backtest folds, measure coverage on the 4th
+- [ ] Tests for `replenish.py`: `window_z_table` and the σ·√days fallback (no `window_z.json`) on synthetic data, runnable in CI without a model
+- [ ] National-holiday error gap (~61 % above normal days): try local/regional holiday features or break the error down by family to find where the gap comes from
