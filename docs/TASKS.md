@@ -15,4 +15,5 @@
 ## Approved 2026-12-11 (user approved the night-run proposals, top to bottom)
 - [x] Held-out check for window quantiles (2026-12-12, `forecast/heldout.py` + test): empirical 0.925-0.932 vs sqrt rule 0.75-0.82 at nominal 0.95 for 7-14 day windows; see PROGRESS
 - [x] Tests for `replenish.py` (2026-12-12, `tests/test_replenish.py`): `window_z_table` exact on constant errors, zero-std rows dropped, σ·√days fallback closed form, z_table vs normal agreement, validation. Found and fixed a bug (see PROGRESS)
-- [ ] National-holiday error gap (~61 % above normal days): try local/regional holiday features or break the error down by family to find where the gap comes from
+- [x] National-holiday error gap broken down by family (2026-12-12, `forecast/holiday_gap.py` + test): the backtest contains exactly ONE national-holiday date (2017-08-11, a Friday bridge day), so the 61 % gap is one day in one fold, over-forecast +8.4 %. Local/regional flags already exist as features (`hol_local`, `hol_regional`); not retrained. See PROGRESS
+- [ ] Evaluate holiday handling on a backtest that includes several national holidays (needs a window outside the current 4 folds; changing backtest windows is forbidden by RULES.md, so decide with the user first)

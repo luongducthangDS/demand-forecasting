@@ -18,9 +18,11 @@ Built end to end and public at github.com/luongducthangDS/demand-forecasting.
 
 - Tests for `replenish.py` (2026-12-12): `tests/test_replenish.py`, 6 tests, synthetic, no model. They exposed a bug: with an empirical z_table, `stockout_risk_before_delivery` was capped at 0.5 whenever stock position < expected lead-time demand (table only covers levels ≥ 0.5, `np.interp` clamped). Example: position 15 vs demand 20, σ 3: risk 0.5 with table vs 0.8807 with the normal rule. Fix: below the table's median use the normal cdf. Effect on the served API not re-measured on real data (needs `window_z.json`). `pytest` 14 passed.
 
+- Holiday gap breakdown (2026-12-12, `python -m forecast.holiday_gap`): the 4 backtest folds (2017-06-21…08-15) contain a single national-holiday date, 2017-08-11 (Friday, Transfer of Primer Grito). The "holiday WAPE 0.179 vs normal 0.112" is therefore one day, not a holiday pattern. On that day the model over-forecasts by +8.4 % in total. By family (WAPE hol / normal): GROCERY I 0.174 / 0.086, BEVERAGES 0.209 / 0.126, POULTRY 0.223 / 0.101 (bias +18.7 %), CLEANING bias +22.2 %, HOME CARE bias +17.0 %; PERSONAL CARE has no gap (0.134 / 0.137). Normal-day WAPE by weekday is 0.101-0.124, so Friday alone does not explain it (normal Friday 0.117). Not done: new local/regional features (already in the feature set) or retraining; with n=1 day any change could not be validated.
+
 ## Known weaknesses
 - Empirical window quantiles are slightly under-covering out of sample for windows ≥ 7 days (0.925-0.932 at nominal 0.95); only 4 folds.
-- Error on national holidays is ~61 % higher than on normal days (0.179 vs 0.112) even with distance-to-holiday features.
+- Error on the one national-holiday day in the backtest (2017-08-11) is ~61 % higher than on normal days (0.179 vs 0.112); n=1 day, so holiday handling is effectively unmeasured.
 - Optuna improved LightGBM by only 0.2 %; XGBoost (hand-set parameters) won the backtest.
 - Live window 2017-08-16…08-29 has no public actuals; live accuracy only from posted `/actuals`.
 

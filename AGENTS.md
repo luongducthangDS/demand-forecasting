@@ -6,7 +6,7 @@ Read first: [docs/RULES.md](docs/RULES.md) > [docs/PRD.md](docs/PRD.md) > [ARCHI
 
 ## State (2026-11-11)
 - Built end to end 2026-11-09: XGBoost WAPE 0.113 vs MA28 0.231, API + Postgres + dashboard verified. Details in `docs/PROGRESS.md`.
-- CI workflow added 2026-12-11 (not yet run on GitHub); `docs/TASKS.md` has no open items. Holiday-distance features added 2026-12-11, no overall gain. Held-out window-quantile check done 2026-12-12 (`python -m forecast.heldout`).
+- CI workflow added 2026-12-11 (not yet run on GitHub); `docs/TASKS.md` has no open items. Holiday-distance features added 2026-12-11, no overall gain. Held-out window-quantile check done 2026-12-12 (`python -m forecast.heldout`). Holiday-gap breakdown 2026-12-12 (`python -m forecast.holiday_gap`): backtest has only 1 national-holiday day, so the gap is not a measurable pattern.
 - `python -m forecast.data` downloads data into `data/raw/`; `python -m forecast.train` must run before the API or Docker (model files are gitignored).
 
 ## Gotchas
