@@ -44,8 +44,12 @@ def replenishment(forecast: list[float], resid_std: float, on_hand: float, on_or
     def zq(n: int, p: float) -> float:
         return float(np.interp(p, LEVELS, z_table[n])) if z_table else nd.inv_cdf(p)
 
-    def cdf(n: int, x: float) -> float:  # x standardised; clamps to LEVELS range when empirical
-        return float(np.interp(x, z_table[n], LEVELS)) if z_table else nd.cdf(x)
+    def cdf(n: int, x: float) -> float:  # x standardised; empirical table only covers LEVELS >= 0.5
+        if z_table and x >= z_table[n][0]:
+            return float(np.interp(x, z_table[n], LEVELS))  # clamps to 0.995 above the table
+        # below the empirical median (or no table) the table has no data: clamping would cap
+        # stockout risk at 0.5 for any position under expected demand, so use the normal cdf there
+        return nd.cdf(x)
 
     z = zq(protect, service_level)
     mu_p, sd_p = sum(forecast[:protect]), resid_std * sqrt(protect)

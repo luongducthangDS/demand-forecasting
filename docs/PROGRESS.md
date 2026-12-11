@@ -16,6 +16,8 @@ Built end to end and public at github.com/luongducthangDS/demand-forecasting.
 
 - Held-out check (2026-12-12, `python -m forecast.heldout`, leave-one-fold-out; σ and z-table from 3 folds, coverage on the 4th, mean of 4 rotations, ~1,700 series per fold). Coverage of the window error sum at nominal 0.95: sqrt rule 0.932 (1 day), 0.824 (7), 0.800 (9 = 2+7 protection), 0.749 (14); empirical 0.945, 0.932, 0.927, 0.925. At nominal 0.90, 9 days: 0.733 vs 0.884. Empirical is much closer but still ~2-3 pts under nominal for long windows, and fold 2 is worst (14 days: 0.856 at 0.95, 0.787 at 0.90). Backtest is only 4 folds, so the spread across folds is large. `pytest` 8 passed.
 
+- Tests for `replenish.py` (2026-12-12): `tests/test_replenish.py`, 6 tests, synthetic, no model. They exposed a bug: with an empirical z_table, `stockout_risk_before_delivery` was capped at 0.5 whenever stock position < expected lead-time demand (table only covers levels ≥ 0.5, `np.interp` clamped). Example: position 15 vs demand 20, σ 3: risk 0.5 with table vs 0.8807 with the normal rule. Fix: below the table's median use the normal cdf. Effect on the served API not re-measured on real data (needs `window_z.json`). `pytest` 14 passed.
+
 ## Known weaknesses
 - Empirical window quantiles are slightly under-covering out of sample for windows ≥ 7 days (0.925-0.932 at nominal 0.95); only 4 folds.
 - Error on national holidays is ~61 % higher than on normal days (0.179 vs 0.112) even with distance-to-holiday features.

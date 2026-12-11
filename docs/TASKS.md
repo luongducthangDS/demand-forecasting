@@ -14,5 +14,5 @@
 
 ## Approved 2026-12-11 (user approved the night-run proposals, top to bottom)
 - [x] Held-out check for window quantiles (2026-12-12, `forecast/heldout.py` + test): empirical 0.925-0.932 vs sqrt rule 0.75-0.82 at nominal 0.95 for 7-14 day windows; see PROGRESS
-- [ ] Tests for `replenish.py`: `window_z_table` and the σ·√days fallback (no `window_z.json`) on synthetic data, runnable in CI without a model
+- [x] Tests for `replenish.py` (2026-12-12, `tests/test_replenish.py`): `window_z_table` exact on constant errors, zero-std rows dropped, σ·√days fallback closed form, z_table vs normal agreement, validation. Found and fixed a bug (see PROGRESS)
 - [ ] National-holiday error gap (~61 % above normal days): try local/regional holiday features or break the error down by family to find where the gap comes from
