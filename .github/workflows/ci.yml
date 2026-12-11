@@ -1,0 +1,15 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      # test_api needs trained model files (gitignored) but report.json is committed, so its skip guard
+      # would not trigger in CI; run it locally after `python -m forecast.train`.
+      - run: python -m pytest -q --ignore=tests/test_api.py

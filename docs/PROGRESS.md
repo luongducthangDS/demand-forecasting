@@ -12,6 +12,8 @@ Built end to end and public at github.com/luongducthangDS/demand-forecasting.
 
 - Holiday features: `days_to_hol` / `days_from_hol` (distance to nearest national holiday, capped at 30; `holiday_distance` in data.py, test added). Retrained (840 s). XGBoost WAPE 0.1129 → 0.1129 (unchanged, still served); LightGBM default 0.1155 → 0.1146, tuned 0.1153 → 0.1143; holiday-day WAPE 0.1819 → 0.1795, normal 0.1116 → 0.1117. Conclusion: tiny gain on holidays, the gap (≈ +61 %) remains. `pytest` 7 passed.
 
+- CI: added `.github/workflows/ci.yml` (py3.11, `pip install -r requirements.txt`, pytest without test_api). Local equivalent verified: 7 passed. The workflow itself has not run on GitHub yet; requirements install on ubuntu is untested.
+
 ## Known weaknesses
 - Empirical window quantiles are in-sample on 4 backtest folds (no held-out check).
 - Error on national holidays is ~61 % higher than on normal days (0.179 vs 0.112) even with distance-to-holiday features.
@@ -19,4 +21,4 @@ Built end to end and public at github.com/luongducthangDS/demand-forecasting.
 - Live window 2017-08-16…08-29 has no public actuals; live accuracy only from posted `/actuals`.
 
 ## Next step
-Top unchecked item in `TASKS.md` (CI workflow).
+Push and confirm the CI run is green; then add new items to `TASKS.md` (e.g. held-out check of the empirical window quantiles).
