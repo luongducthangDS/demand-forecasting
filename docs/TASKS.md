@@ -13,6 +13,6 @@
 - [x] CI workflow `.github/workflows/ci.yml` (2026-12-11): runs `pytest --ignore=tests/test_api.py`; test_core uses synthetic data, no download needed. Not yet run on GitHub (no push); test_api excluded because model files are gitignored
 
 ## Approved 2026-12-11 (user approved the night-run proposals, top to bottom)
-- [ ] Held-out check for window quantiles: fit `window_z` on 3 backtest folds, measure coverage on the 4th
+- [x] Held-out check for window quantiles (2026-12-12, `forecast/heldout.py` + test): empirical 0.925-0.932 vs sqrt rule 0.75-0.82 at nominal 0.95 for 7-14 day windows; see PROGRESS
 - [ ] Tests for `replenish.py`: `window_z_table` and the σ·√days fallback (no `window_z.json`) on synthetic data, runnable in CI without a model
 - [ ] National-holiday error gap (~61 % above normal days): try local/regional holiday features or break the error down by family to find where the gap comes from

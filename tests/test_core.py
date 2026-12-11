@@ -95,3 +95,19 @@ def test_holiday_distance():
     d = pd.Series(pd.to_datetime(["2017-01-01", "2017-01-03", "2017-01-05", "2017-03-01"]))
     to, frm = holiday_distance(d, ["2017-01-03", "2017-01-10"])
     assert list(to) == [2, 0, 5, HOL_CAP] and list(frm) == [HOL_CAP, 0, 2, HOL_CAP]
+
+
+def test_heldout_coverage():
+    from forecast.heldout import heldout_coverage
+    rng = np.random.default_rng(1)
+    days = pd.date_range("2017-07-01", periods=14)
+    rows = []
+    for fold in range(4):
+        for s in range(300):
+            rows.append(pd.DataFrame({"store_nbr": s, "family": "A", "fold": fold, "date": days,
+                                      "sales": rng.normal(size=14), "forecast": 0.0}))
+    r = heldout_coverage(pd.concat(rows), windows=(1, 14), levels=(0.95,))
+    assert set(r["test_fold"]) == {0, 1, 2, 3} and (r["n"] > 0).all()
+    # iid normal errors: both rules should land near nominal on held-out data
+    assert r["empirical"].mean() == pytest.approx(0.95, abs=0.04)
+    assert r["normal"].mean() == pytest.approx(0.95, abs=0.04)
