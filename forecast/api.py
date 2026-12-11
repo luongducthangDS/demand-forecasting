@@ -55,6 +55,8 @@ async def lifespan(_: FastAPI):
             fut[c] = pd.Categorical(fut[c], categories=sorted(fut[c].unique()))
     S["future"] = fut
     S["stats"] = pd.read_parquet(ART / "series_stats.parquet").set_index(["store_nbr", "family"])
+    zf = ART / "window_z.json"  # absent in older artifacts: fall back to the sqrt rule
+    S["z_table"] = {int(k): v for k, v in json.loads(zf.read_text()).items()} if zf.exists() else None
     S["report"] = json.loads((ART / "report.json").read_text())
     publish_artifacts()
     yield
@@ -153,7 +155,8 @@ def replenish(req: ReplenishRequest):
             raise HTTPException(422, f"lead_time_days + review_days must be <= {H}")
         fc = predict(req.store_nbr, it.family)["forecast"].tolist()
         sd = float(S["stats"]["resid_std"].get((req.store_nbr, it.family), 0.0))
-        r = replenishment(fc, sd, it.on_hand, it.on_order, it.lead_time_days, it.review_days, req.service_level)
+        r = replenishment(fc, sd, it.on_hand, it.on_order, it.lead_time_days, it.review_days, req.service_level,
+                         S.get("z_table"))
         out.append({"family": it.family, **r})
     return {"store_nbr": req.store_nbr, "service_level": req.service_level,
             "items": sorted(out, key=lambda r: -r["stockout_risk_before_delivery"])}

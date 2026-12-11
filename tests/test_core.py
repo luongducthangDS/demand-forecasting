@@ -66,3 +66,25 @@ def test_replenishment():
     assert replenishment(flat, resid_std=3.0, on_hand=500)["order_qty"] == 0
     with pytest.raises(ValueError):
         replenishment(flat, 1.0, 10, lead_time_days=10, review_days=7)
+
+
+def test_empirical_safety_stock():
+    from forecast.replenish import window_z_table
+    rng = np.random.default_rng(0)
+    days = pd.date_range("2017-07-01", periods=14)
+    def table(phi):  # AR(1) daily errors, unit marginal variance
+        rows = []
+        for fold in range(400):
+            e = [rng.normal()]
+            for _ in range(13):
+                e.append(phi * e[-1] + np.sqrt(1 - phi**2) * rng.normal())
+            rows.append(pd.DataFrame({"store_nbr": 1, "family": "A", "fold": fold, "date": days, "resid": e, "resid_std": 1.0}))
+        return window_z_table(pd.concat(rows), 14)
+    flat = [10.0] * 14
+    ind, auto = table(0.0), table(0.8)
+    base = replenishment(flat, 1.0, 0)["safety_stock"]
+    # independent errors: empirical ~ sqrt rule; autocorrelated: strictly larger buffer
+    assert replenishment(flat, 1.0, 0, z_table=ind)["safety_stock"] == pytest.approx(base, rel=0.15)
+    assert replenishment(flat, 1.0, 0, z_table=auto)["safety_stock"] > 1.3 * base
+    r = replenishment(flat, 1.0, 0, z_table=auto)
+    assert replenishment(flat, 1.0, 1e6, z_table=auto)["order_qty"] == 0

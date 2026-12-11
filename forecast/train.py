@@ -21,6 +21,7 @@ import shap
 from forecast import backtest as bt
 from forecast.data import build_panel
 from forecast.features import FEATURES, H, make_features
+from forecast.replenish import window_z_table
 
 ROOT = Path(__file__).resolve().parent.parent
 ART = ROOT / "artifacts"
@@ -175,6 +176,9 @@ def main(trials: int) -> None:
         resid = (pred["sales"] - pred[best]).groupby([pred["store_nbr"], pred["family"]], observed=True)
         stats = pd.DataFrame({"resid_std": resid.std(), "bias": resid.mean()}).reset_index()
         stats.to_parquet(ART / "series_stats.parquet")
+        err = pred[KEYS + ["fold"]].assign(resid=pred["sales"] - pred[best]).merge(
+            stats[["store_nbr", "family", "resid_std"]], on=["store_nbr", "family"])
+        (ART / "window_z.json").write_text(json.dumps(window_z_table(err, H)))
         hist = panel[(panel["date"] >= FUTURE_START - pd.Timedelta(days=120)) & (panel["is_future"] == 0)]
         hist[KEYS + ["sales", "onpromotion"]].to_parquet(ART / "history.parquet")
 
