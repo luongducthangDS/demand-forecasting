@@ -9,5 +9,5 @@
 ## Next (top to bottom)
 - [x] Safety stock from the empirical quantile of backtest errors summed over the protection window (code + synthetic test done 2026-12-11; needs `python -m forecast.train` to produce `artifacts/window_z.json`, until then API falls back to σ·√days)
 - [x] Retrained 2026-12-11; `window_z.json` ratio vs σ·√days measured (1.07× at 1 day … 2.04× at 14 days, p95); README caveat updated
-- [ ] Holiday features: days to/from holiday, holiday × family (holiday WAPE 0.182 vs 0.112 on normal days)
+- [x] Holiday features `days_to_hol`/`days_from_hol` (national, capped 30), retrained 2026-12-11: holiday WAPE 0.182 → 0.179, overall XGBoost 0.1129 → 0.1129 (no gain). Holiday × family not added: trees already split on family × hol_national; gap is not closed (see PROGRESS)
 - [ ] CI workflow running `pytest` (none yet) (unverified: not checked whether tests need downloaded data)

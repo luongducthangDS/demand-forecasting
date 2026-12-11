@@ -20,7 +20,7 @@ Rolling-origin backtest, 4 origins × 14 days (2017-06-21 → 2017-08-15), 1,782
 - WAPE halves vs the moving average (−51%) and drops 40% vs seasonal naive.
 - Optuna (15 trials on a separate window) improved LightGBM by only 0.2%: the features carry the model,
   not the hyperparameters. XGBoost won on the backtest, so the pipeline serves it; the choice is data-driven.
-- Error is 63% higher on national holidays (WAPE 0.182 vs 0.112); BEVERAGES, GROCERY I and CLEANING
+- Error is ~61% higher on national holidays (WAPE 0.179 vs 0.112); BEVERAGES, GROCERY I and CLEANING
   account for 61% of absolute error. Bias is slightly negative (under-forecast), the costly side for stockouts.
 - Top SHAP drivers: 7-day rolling mean (as of t−14), lag 14, same-weekday mean, product family, promotions.
 - API: ~36 ms p50 per live 14-day inference including the PostgreSQL log write (local, CPU).

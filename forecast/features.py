@@ -65,5 +65,5 @@ FEATURES = (
     + [f"roll_mean_{w}" for w in ROLL_WINDOWS]
     + ["roll_std_28", "roll_max_28", "dow_mean_4w", "zero_share_56", "onpromotion", "promo_log", "promo_vs_28d"]
     + ["dow", "dom", "month", "doy", "payday", "oil_lag", "store_closed"]
-    + ["hol_national", "hol_regional", "hol_local", "event_national", "work_day"]
+    + ["hol_national", "hol_regional", "hol_local", "event_national", "work_day", "days_to_hol", "days_from_hol"]
 )

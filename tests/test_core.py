@@ -17,7 +17,7 @@ def toy_panel(days: int = 500) -> pd.DataFrame:
     df["oil"] = rng.normal(50, 5, len(df)).astype("float32")
     for c in ["city", "state", "type", "cluster"]:
         df[c] = df["store_nbr"].astype(str)
-    for c in ["store_closed", "hol_national", "hol_regional", "hol_local", "event_national", "work_day"]:
+    for c in ["store_closed", "hol_national", "hol_regional", "hol_local", "event_national", "work_day", "days_to_hol", "days_from_hol"]:
         df[c] = 0
     return df
 
@@ -88,3 +88,10 @@ def test_empirical_safety_stock():
     assert replenishment(flat, 1.0, 0, z_table=auto)["safety_stock"] > 1.3 * base
     r = replenishment(flat, 1.0, 0, z_table=auto)
     assert replenishment(flat, 1.0, 1e6, z_table=auto)["order_qty"] == 0
+
+
+def test_holiday_distance():
+    from forecast.data import HOL_CAP, holiday_distance
+    d = pd.Series(pd.to_datetime(["2017-01-01", "2017-01-03", "2017-01-05", "2017-03-01"]))
+    to, frm = holiday_distance(d, ["2017-01-03", "2017-01-10"])
+    assert list(to) == [2, 0, 5, HOL_CAP] and list(frm) == [HOL_CAP, 0, 2, HOL_CAP]

@@ -19,6 +19,20 @@ def download(raw: Path = RAW) -> None:
             urllib.request.urlretrieve(MIRROR + f, raw / f)
 
 
+HOL_CAP = 30  # distances beyond this carry no signal; also the value used when no holiday is in the file
+
+
+def holiday_distance(dates: pd.Series, holidays) -> tuple[np.ndarray, np.ndarray]:
+    """Days until the next / since the previous holiday date, capped at HOL_CAP. Calendar-known, so safe at t."""
+    hd = np.sort(pd.to_datetime(pd.Series(holidays)).unique()).astype("datetime64[D]")
+    d = pd.to_datetime(dates).to_numpy().astype("datetime64[D]")
+    nxt = np.searchsorted(hd, d, side="left")  # first holiday on or after d
+    prv = np.searchsorted(hd, d, side="right") - 1  # last holiday on or before d
+    to = np.where(nxt < len(hd), (hd[np.minimum(nxt, len(hd) - 1)] - d).astype(int), HOL_CAP)
+    frm = np.where(prv >= 0, (d - hd[np.maximum(prv, 0)]).astype(int), HOL_CAP)
+    return np.minimum(to, HOL_CAP).astype("int8"), np.minimum(frm, HOL_CAP).astype("int8")
+
+
 def _holiday_flags(panel: pd.DataFrame, hol: pd.DataFrame) -> pd.DataFrame:
     # A "transferred" holiday is a normal working day; the celebrated day is the row typed "Transfer".
     hol = hol[~hol["transferred"]].copy()
@@ -27,6 +41,7 @@ def _holiday_flags(panel: pd.DataFrame, hol: pd.DataFrame) -> pd.DataFrame:
 
     nat = off[off["locale"] == "National"]["date"].unique()
     panel["hol_national"] = panel["date"].isin(nat).astype("int8")
+    panel["days_to_hol"], panel["days_from_hol"] = holiday_distance(panel["date"], nat)
     panel["event_national"] = panel["date"].isin(hol[hol["type"] == "Event"]["date"].unique()).astype("int8")
     panel["work_day"] = panel["date"].isin(hol[hol["type"] == "Work Day"]["date"].unique()).astype("int8")
 

@@ -6,7 +6,7 @@ Read first: [docs/RULES.md](docs/RULES.md) > [docs/PRD.md](docs/PRD.md) > [ARCHI
 
 ## State (2026-11-11)
 - Built end to end 2026-11-09: XGBoost WAPE 0.113 vs MA28 0.231, API + Postgres + dashboard verified. Details in `docs/PROGRESS.md`.
-- Next: top unchecked item in `docs/TASKS.md`.
+- Next: top unchecked item in `docs/TASKS.md` (CI workflow). Holiday-distance features added 2026-12-11, no overall gain.
 - `python -m forecast.data` downloads data into `data/raw/`; `python -m forecast.train` must run before the API or Docker (model files are gitignored).
 
 ## Gotchas
