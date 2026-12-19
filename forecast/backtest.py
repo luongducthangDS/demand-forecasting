@@ -83,24 +83,28 @@ def split(feat: pd.DataFrame, start: pd.Timestamp):
 # ---------- persistence: serve whichever model wins the backtest ----------
 
 def save_model(model, art) -> None:
-    for f in ("model.txt", "model.json"):
+    for f in ("model.txt", "model.json", "model.ubj"):
         (art / f).unlink(missing_ok=True)
     if isinstance(model, lgb.Booster):
         model.save_model(str(art / "model.txt"))
     else:
-        model.save_model(str(art / "model.json"))
+        # UBJ, not JSON: loading the 46 MB JSON peaks at ~450 MB RAM, the UBJ ~100 MB (measured in docker, xgboost 3).
+        model.save_model(str(art / "model.ubj"))
 
 
 def load_model(art):
     if (art / "model.txt").exists():
         return lgb.Booster(model_file=str(art / "model.txt"))
     model = xgb.XGBRegressor(enable_categorical=True)
-    model.load_model(str(art / "model.json"))
+    model.load_model(str(model_path(art)))
     return model
 
 
 def model_path(art):
-    return art / "model.txt" if (art / "model.txt").exists() else art / "model.json"
+    for f in ("model.txt", "model.ubj", "model.json"):  # model.json: artifacts saved before the UBJ switch
+        if (art / f).exists():
+            return art / f
+    return art / "model.ubj"
 
 
 def contributions(model, X: pd.DataFrame) -> np.ndarray:

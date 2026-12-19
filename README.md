@@ -14,8 +14,9 @@ không lưu dữ liệu người dùng (`DEMO_MODE=1`).
 ![Dashboard ở 390 px](docs/img/dashboard-390.png)
 
 Triển khai: cùng một image chạy trên Render, Cloud Run, Koyeb, Railway (đọc `$PORT`, health check `/healthz`).
-Đặt `DEMO_MODE=1`. Đo RAM: tiến trình `uvicorn` sau khi tải model và phục vụ vài request chiếm 298 MB working set
-trên Windows (không phải `docker run --memory=512m`; chưa đo trong container vì máy chạy đêm không có Docker daemon).
+Đặt `DEMO_MODE=1`. Đo RAM trong container (`docker run --memory=512m --memory-swap=512m`, artifacts mount vào, `DEMO_MODE=1`, SQLite trong container):
+đỉnh cgroup 322 MiB không giới hạn CPU, 328 MiB với `--cpus=0.1`; không bị OOM; `/healthz` sẵn sàng sau 3 s (không giới hạn CPU)
+và 36 s (`--cpus=0.1`). Model lưu dạng `model.ubj`: nạp `model.json` cũ (46 MB) đỉnh ~640 MiB, vượt 512 MB và bị OOM-kill.
 Image cần `artifacts/` (model gitignored): xem `docs/PROGRESS.md`.
 
 ## Results

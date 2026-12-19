@@ -26,6 +26,13 @@ Built end to end and public at github.com/luongducthangDS/demand-forecasting.
 - Dockerfile reads `$PORT`, healthcheck `/healthz`. Docker daemon unavailable here: image NOT built, container RAM NOT measured. Local uvicorn working set 298 MB (Windows) after a few requests.
 - Open: (1) `artifacts/model.*` is gitignored, so a cloud build from git has no model; user must decide (release asset download, git LFS, or committing the 46 MB model.json against RULES.md). (2) build image and measure `docker run --memory=512m`. (3) real deploy. (4) startup copies history tables into SQLite each boot (time on 0.1 CPU unmeasured). `pytest` 16 passed + test_api 2 passed.
 
+## 2026-12-19 (night run 2, S0: RAM in docker)
+- Built the image (Docker daemon was up this time) and ran it with `--memory=512m --memory-swap=512m`, artifacts mounted read-only, `DEMO_MODE=1`, `DATABASE_URL=sqlite:////tmp/f.db`. **With `model.json` the container was OOM-killed at startup** (same without a CPU cap); the same container with a 2 GB cap peaked at 640 MiB. Cause: `XGBRegressor.load_model` of the 46 MB JSON costs ~455 MB; UBJ (33 MB) costs ~104 MB (RSS in-container: 641 vs 290 MB right after load).
+- Fix: `save_model` writes `model.ubj`; `load_model`/`model_path` prefer `.txt` > `.ubj` > legacy `.json`. Test `test_xgboost_model_roundtrip_ubj_and_legacy_json`. The `model.ubj` used below was converted from the existing `model.json` (not retrained; `train.py` itself not re-run).
+- After fix, 512 MiB cap: cgroup peak 322 MiB (no CPU cap), 328 MiB (`--cpus=0.1`), no OOM; `/healthz` up after 3 s / 36 s; `/series/1/GROCERY I` 49 ms / 224 ms. Not measured: the real Render host (0.1 CPU is only an approximation), a cold build from git (no model in git).
+- `pytest` 17 passed (without test_api). test_api also passes (19 total).
+- Still open for S0: model into the image (user decision, see above), real deploy.
+
 ## Known weaknesses
 - Empirical window quantiles are slightly under-covering out of sample for windows ≥ 7 days (0.925-0.932 at nominal 0.95); only 4 folds.
 - Error on the one national-holiday day in the backtest (2017-08-11) is ~61 % higher than on normal days (0.179 vs 0.112); n=1 day, so holiday handling is effectively unmeasured.

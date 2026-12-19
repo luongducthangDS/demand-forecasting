@@ -12,7 +12,7 @@ forecast/train.py       Optuna on a window before all test windows → backtest 
 forecast/replenish.py   safety stock (σ·√days), order-up-to, stockout probability, days of cover
 forecast/api.py         FastAPI: /forecast, /replenishment, /actuals, /monitoring, /series, / (dashboard)
 forecast/dashboard.html single-page dashboard (Chart.js)
-artifacts/              model.json (gitignored, 45 MB), report.json, shap_importance.png
+artifacts/              model.ubj (gitignored, 32 MB; older runs: model.json, still loadable), report.json, shap_importance.png
 tests/test_core.py      leakage perturbation test, baselines; tests/test_api.py
 ```
 

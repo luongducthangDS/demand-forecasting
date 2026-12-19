@@ -111,3 +111,16 @@ def test_heldout_coverage():
     # iid normal errors: both rules should land near nominal on held-out data
     assert r["empirical"].mean() == pytest.approx(0.95, abs=0.04)
     assert r["normal"].mean() == pytest.approx(0.95, abs=0.04)
+
+
+def test_xgboost_model_roundtrip_ubj_and_legacy_json(tmp_path):
+    import xgboost as xgb
+    X = pd.DataFrame({"a": np.arange(50, dtype=float), "b": np.arange(50)[::-1].astype(float)})
+    m = xgb.XGBRegressor(n_estimators=5, enable_categorical=True).fit(X, X["a"] * 2)
+    bt.save_model(m, tmp_path)
+    assert bt.model_path(tmp_path).name == "model.ubj"
+    np.testing.assert_allclose(bt.load_model(tmp_path).predict(X), m.predict(X))
+    (tmp_path / "model.ubj").unlink()  # artifacts saved before the switch
+    m.save_model(str(tmp_path / "model.json"))
+    assert bt.model_path(tmp_path).name == "model.json"
+    np.testing.assert_allclose(bt.load_model(tmp_path).predict(X), m.predict(X), rtol=1e-6)
