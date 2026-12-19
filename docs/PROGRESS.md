@@ -20,6 +20,12 @@ Built end to end and public at github.com/luongducthangDS/demand-forecasting.
 
 - Holiday gap breakdown (2026-12-12, `python -m forecast.holiday_gap`): the 4 backtest folds (2017-06-21…08-15) contain a single national-holiday date, 2017-08-11 (Friday, Transfer of Primer Grito). The "holiday WAPE 0.179 vs normal 0.112" is therefore one day, not a holiday pattern. On that day the model over-forecasts by +8.4 % in total. By family (WAPE hol / normal): GROCERY I 0.174 / 0.086, BEVERAGES 0.209 / 0.126, POULTRY 0.223 / 0.101 (bias +18.7 %), CLEANING bias +22.2 %, HOME CARE bias +17.0 %; PERSONAL CARE has no gap (0.134 / 0.137). Normal-day WAPE by weekday is 0.101-0.124, so Friday alone does not explain it (normal Friday 0.117). Not done: new local/regional features (already in the feature set) or retraining; with n=1 day any change could not be validated.
 
+## 2026-12-19 (night run, S0 partial)
+- API: `/healthz`; `DEMO_MODE=1` stops prediction logging and makes `/actuals` return 403; `/series/{s}/{f}` returns per-day `lo`/`hi` (80 % band = forecast ± z·σ, z = empirical 1-day quantile at 0.90, symmetric, clipped at 0; coverage of this band NOT measured). Chart.js 4.4.1 (MIT, from jsdelivr npm) vendored as `forecast/chart.umd.min.js`, served at `/chart.js` (cdnjs was blocked in the test browser).
+- Dashboard: Vietnamese, demo banner, band shaded, replenishment runs on load with on-hand defaulted to the 7-day forecast, mobile CSS. Playwright at 390 px: no console errors/warnings, no horizontal scroll; screenshot `docs/img/dashboard-390.png`.
+- Dockerfile reads `$PORT`, healthcheck `/healthz`. Docker daemon unavailable here: image NOT built, container RAM NOT measured. Local uvicorn working set 298 MB (Windows) after a few requests.
+- Open: (1) `artifacts/model.*` is gitignored, so a cloud build from git has no model; user must decide (release asset download, git LFS, or committing the 46 MB model.json against RULES.md). (2) build image and measure `docker run --memory=512m`. (3) real deploy. (4) startup copies history tables into SQLite each boot (time on 0.1 CPU unmeasured). `pytest` 16 passed + test_api 2 passed.
+
 ## Known weaknesses
 - Empirical window quantiles are slightly under-covering out of sample for windows ≥ 7 days (0.925-0.932 at nominal 0.95); only 4 folds.
 - Error on the one national-holiday day in the backtest (2017-08-11) is ~61 % higher than on normal days (0.179 vs 0.112); n=1 day, so holiday handling is effectively unmeasured.

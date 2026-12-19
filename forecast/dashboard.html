@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Demand Forecasting</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<title>Dự báo nhu cầu bán hàng</title>
+<script src="/chart.js"></script>
 <style>
   :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e3e3de;
           --actual:#1d1d1b; --fc:#2a6fdb; --ma:#b0b0aa; --future:#e07a1f; --bad:#c0392b; --ok:#2e7d4f; }
@@ -19,6 +19,10 @@
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:14px; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
   .tile b { display:block; font-size:20px; } .tile span { font-size:12px; color:var(--muted); }
+  .demo { background:#fff4e0; border:1px solid #f0d49b; border-radius:8px; padding:8px 12px; margin:10px 0; font-size:13px; }
+  .scroll { overflow-x:auto; }
+  @media (max-width:520px) { main { padding:14px 12px; } .row > label, .row select, .row input, .row button { width:100%; }
+    .row { gap:8px; } .tiles { grid-template-columns:1fr 1fr; } th { width:55%; } }
   canvas { width:100% !important; max-height:340px; }
   table { border-collapse:collapse; width:100%; } td, th { padding:4px 8px; border-bottom:1px solid var(--line); text-align:left; }
   .bad { color:var(--bad); font-weight:600; } .ok { color:var(--ok); font-weight:600; }
@@ -26,8 +30,9 @@
 </head>
 <body>
 <main>
-  <h1>Demand Forecasting</h1>
-  <div class="muted" id="meta">loading…</div>
+  <h1>Dự báo nhu cầu bán hàng 14 ngày</h1>
+  <div class="muted" id="meta">đang tải…</div>
+  <div class="demo" id="demo" hidden><b>Chế độ demo.</b> Dữ liệu là bộ Favorita (Ecuador, công khai) đã huấn luyện sẵn, dự báo 14 ngày 16–29/08/2017. Không cần khoá API; số tồn kho bạn nhập chỉ dùng để tính, không được lưu.</div>
 
   <div class="row">
     <label>Cửa hàng<select id="store"></select></label>
@@ -36,7 +41,7 @@
 
   <div class="card tiles" id="tiles"></div>
   <div class="card"><canvas id="chart"></canvas>
-    <div class="muted" style="font-size:12px">Đen: thực tế · Xanh: dự báo backtest · Xám: MA28 · Cam: dự báo 14 ngày tới</div></div>
+    <div class="muted" style="font-size:12px">Đen: thực tế · Xanh: dự báo backtest · Xám: MA28 · Cam: dự báo 14 ngày tới · Vùng cam nhạt: khoảng <span id="band">80</span>% (ước lượng đối xứng từ sai số backtest)</div></div>
 
   <div class="card">
     <b>Đề xuất nhập hàng</b>
@@ -48,10 +53,10 @@
       <label>Service level<input id="sl" type="number" step="0.01" min="0.5" max="0.99" value="0.95"></label>
       <button id="go">Tính</button>
     </div>
-    <div id="rep" class="muted">Dataset không có tồn kho; nhập số tồn từ ERP/WMS.</div>
+    <div id="rep" class="muted scroll">Dataset không có tồn kho; nhập số tồn từ ERP/WMS.</div>
   </div>
 
-  <div class="card"><b>Monitoring</b> <span class="muted" id="mon"></span></div>
+  <div class="card"><b>Giám sát</b> <span class="muted" id="mon"></span></div>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -60,18 +65,20 @@ let chart;
 
 async function init() {
   const [h, s] = await Promise.all([j('/health'), j('/series')]);
-  $('meta').textContent = `Model ${h.model} · version ${h.model_version} · cửa sổ dự báo ${h.forecast_window.join(' → ')}`;
+  $('demo').hidden = !h.demo;
+  $('meta').textContent = `Mô hình ${h.model} · phiên bản ${h.model_version} · cửa sổ dự báo ${h.forecast_window.join(' → ')}`;
   $('store').innerHTML = s.stores.map(x => `<option>${x}</option>`).join('');
   $('family').innerHTML = s.families.map(x => `<option ${x === 'GROCERY I' ? 'selected' : ''}>${x}</option>`).join('');
-  $('store').onchange = $('family').onchange = load;
+  $('store').onchange = $('family').onchange = () => load().then(replenish);
   $('go').onclick = replenish;
-  await load(); monitor(); setInterval(monitor, 10000);
+  await load(); replenish(); monitor(); setInterval(monitor, 10000);
 }
 
 async function load() {
   const d = await j(`/series/${$('store').value}/${encodeURIComponent($('family').value)}`);
   const m = d.backtest_metrics;
   const next7 = d.forecast.slice(0, 7).reduce((a, r) => a + r.sales, 0);
+  $('onhand').value = Math.round(next7);  // sample: one week of stock, so the demo is not a trivial 100% stockout
   $('tiles').innerHTML = [
     ['WAPE backtest', m ? (m.WAPE * 100).toFixed(1) + '%' : '—'],
     ['MAE backtest', m ? m.MAE.toFixed(1) : '—'],
@@ -81,12 +88,15 @@ async function load() {
 
   const labels = [...new Set([...d.history, ...d.forecast].map(r => r.date))].sort();
   const at = (rows, key) => { const m = new Map(rows.map(r => [r.date, r[key]])); return labels.map(l => m.has(l) ? m.get(l) : null); };
+  $('band').textContent = Math.round(d.band * 100);
   const ds = [
+    { label: 'Thấp', data: at(d.forecast, 'lo'), borderWidth: 0, backgroundColor: 'transparent' },
+    { label: 'Cao', data: at(d.forecast, 'hi'), borderWidth: 0, backgroundColor: 'rgba(224,122,31,.18)', fill: '-1' },
     { label: 'Thực tế', data: at(d.history, 'sales'), borderColor: '#1d1d1b', borderWidth: 1.5 },
     { label: 'Backtest', data: at(d.backtest, 'forecast'), borderColor: '#2a6fdb', borderWidth: 2 },
     { label: 'MA28', data: at(d.backtest, 'ma28'), borderColor: '#b0b0aa', borderDash: [4, 3], borderWidth: 1.5 },
     { label: 'Dự báo', data: at(d.forecast, 'sales'), borderColor: '#e07a1f', borderWidth: 2.5 },
-  ].map(x => ({ ...x, pointRadius: 0, spanGaps: false, tension: .2 }));
+  ].map(x => ({ ...x, fill: x.fill ?? false })).map(x => ({ ...x, pointRadius: 0, spanGaps: false, tension: .2 }));
   if (chart) chart.destroy();
   chart = new Chart($('chart'), { type: 'line', data: { labels, datasets: ds },
     options: { animation: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false } },
@@ -112,7 +122,7 @@ async function replenish() {
 async function monitor() {
   const m = await j('/monitoring');
   $('mon').textContent = `requests ${m.requests} · errors ${m.errors} · p50 ${m.latency_ms.p50} ms · p95 ${m.latency_ms.p95} ms · backtest WAPE ${(m.backtest_wape * 100).toFixed(1)}%` +
-    (m.live ? ` · live WAPE ${(m.live.WAPE * 100).toFixed(1)}% (n=${m.live.n})${m.live.drift_alert ? ' · DRIFT' : ''}` : ' · chưa có actuals');
+    (m.live ? ` · live WAPE ${(m.live.WAPE * 100).toFixed(1)}% (n=${m.live.n})${m.live.drift_alert ? ' · DRIFT' : ''}` : ' · chưa có số thực tế');
 }
 init().catch(e => $('meta').textContent = 'Lỗi: ' + e);
 </script>

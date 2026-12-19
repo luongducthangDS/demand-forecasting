@@ -38,3 +38,19 @@ def test_forecast_replenish_monitoring_flow(client):
 
     detail = client.get("/series/44/GROCERY I").json()
     assert detail["history"] and detail["backtest"] and len(detail["forecast"]) == 14
+
+
+def test_band_healthz_and_demo_mode(client, monkeypatch):
+    assert client.get("/healthz").json() == {"ok": True}
+    d = client.get("/series/44/GROCERY I").json()
+    assert 0 < d["band"] < 1
+    assert all(0 <= r["lo"] <= r["sales"] <= r["hi"] for r in d["forecast"])
+    assert any(r["hi"] > r["sales"] for r in d["forecast"])
+
+    import forecast.api as api
+    monkeypatch.setattr(api, "DEMO", True)
+    n0 = api.engine.connect().exec_driver_sql("SELECT count(*) FROM prediction_log").scalar()
+    client.post("/replenishment", json={"store_nbr": 44, "items": [{"family": "GROCERY I", "on_hand": 5}]})
+    assert api.engine.connect().exec_driver_sql("SELECT count(*) FROM prediction_log").scalar() == n0
+    assert client.post("/actuals", json=[{"date": "2017-08-16", "store_nbr": 44, "family": "GROCERY I", "sales": 1}]).status_code == 403
+    assert client.get("/health").json()["demo"] is True

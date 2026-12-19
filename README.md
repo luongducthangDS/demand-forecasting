@@ -5,6 +5,19 @@ used to flag stockout risk and propose order quantities. Covers the full ML life
 leakage-safe features, baselines, tuned gradient boosting, rolling-origin backtest, SHAP, MLflow tracking,
 FastAPI inference, PostgreSQL logging, a dashboard and online accuracy monitoring.
 
+## Dùng thử
+
+**Demo cloud: TODO: link** (chưa deploy; deploy là việc của chủ dự án). Chọn cửa hàng và nhóm hàng, xem dự báo 14 ngày
+kèm khoảng 80 %, rồi nhập tồn kho để nhận đề xuất nhập hàng. Giao diện tiếng Việt, dùng được ở 390 px, không cần khoá API,
+không lưu dữ liệu người dùng (`DEMO_MODE=1`).
+
+![Dashboard ở 390 px](docs/img/dashboard-390.png)
+
+Triển khai: cùng một image chạy trên Render, Cloud Run, Koyeb, Railway (đọc `$PORT`, health check `/healthz`).
+Đặt `DEMO_MODE=1`. Đo RAM: tiến trình `uvicorn` sau khi tải model và phục vụ vài request chiếm 298 MB working set
+trên Windows (không phải `docker run --memory=512m`; chưa đo trong container vì máy chạy đêm không có Docker daemon).
+Image cần `artifacts/` (model gitignored): xem `docs/PROGRESS.md`.
+
 ## Results
 
 Rolling-origin backtest, 4 origins × 14 days (2017-06-21 → 2017-08-15), 1,782 series, ~100k forecasts per model:

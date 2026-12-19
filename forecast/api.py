@@ -11,6 +11,7 @@ from collections import deque
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timezone
 from pathlib import Path
+from statistics import NormalDist
 
 import numpy as np
 import pandas as pd
@@ -21,7 +22,7 @@ from sqlalchemy import create_engine, inspect, text
 
 from forecast.backtest import load_model, metrics, model_path, postprocess
 from forecast.features import CATEGORICAL, FEATURES, H
-from forecast.replenish import replenishment
+from forecast.replenish import LEVELS, replenishment
 
 ROOT = Path(__file__).resolve().parent.parent
 ART = Path(os.getenv("ARTIFACTS_DIR", ROOT / "artifacts"))
@@ -29,6 +30,9 @@ engine = create_engine(os.getenv("DATABASE_URL", f"sqlite:///{(ART / 'forecast.d
 S: dict = {}  # loaded model + frames
 latency: deque = deque(maxlen=5000)  # ponytail: in-process metrics, export to Prometheus when there are >1 replicas
 counts = {"requests": 0, "errors": 0}
+# Public demo: nothing a visitor sends is stored (no prediction log, /actuals refused).
+DEMO = os.getenv("DEMO_MODE", "0") == "1"
+BAND = 0.80  # width of the per-day forecast interval shown on the dashboard
 
 
 def publish_artifacts() -> None:
@@ -91,7 +95,7 @@ def _rows(store_nbr: int, family: str) -> pd.DataFrame:
 def predict(store_nbr: int, family: str, log: bool = True) -> pd.DataFrame:
     rows = _rows(store_nbr, family)
     out = rows[["date"]].assign(forecast=postprocess(rows, S["model"].predict(rows[FEATURES])))
-    if log:
+    if log and not DEMO:
         now, rid = datetime.now(timezone.utc).isoformat(), str(uuid.uuid4())
         out.assign(date=out["date"].dt.date, request_id=rid, created_at=now, model_version=S["version"], store_nbr=store_nbr,
                    family=family)[["request_id", "created_at", "model_version", "date", "store_nbr", "family",
@@ -99,10 +103,16 @@ def predict(store_nbr: int, family: str, log: bool = True) -> pd.DataFrame:
     return out
 
 
+@app.get("/healthz")
+def healthz():
+    return {"ok": True}
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "model_version": S["version"], "model": S["report"]["selected_model"],
-            "forecast_window": [str(S["future"]["date"].min().date()), str(S["future"]["date"].max().date())]}
+            "forecast_window": [str(S["future"]["date"].min().date()), str(S["future"]["date"].max().date())],
+            "demo": DEMO}
 
 
 @app.get("/series")
@@ -128,9 +138,15 @@ def series_detail(store_nbr: int, family: str):
                           "WHERE store_nbr=:s AND family=:f ORDER BY date"), engine, params=q)
     fc = predict(store_nbr, family, log=False)
     sm = metrics(bt["sales"], bt["forecast"]) if bt["sales"].sum() > 0 else None
+    # Per-day band: forecast ± z·σ, z = empirical 1-day quantile of the standardised backtest error at (1+BAND)/2.
+    # ponytail: symmetric (the z-table only has levels >= 0.5), clipped at 0; one-sided tails need a lower table.
+    zt = S.get("z_table")
+    z = float(np.interp((1 + BAND) / 2, LEVELS, zt[1])) if zt else NormalDist().inv_cdf((1 + BAND) / 2)
+    sd = float(S["stats"]["resid_std"].get((store_nbr, family), 0.0))
+    fc = fc.assign(lo=(fc["forecast"] - z * sd).clip(lower=0).round(3), hi=(fc["forecast"] + z * sd).round(3))
     to_list = lambda d: json.loads(d.assign(date=pd.to_datetime(d["date"]).dt.strftime("%Y-%m-%d")).to_json(orient="records"))  # noqa: E731
     return {"history": to_list(hist), "backtest": to_list(bt),
-            "forecast": to_list(fc.rename(columns={"forecast": "sales"})), "backtest_metrics": sm}
+            "forecast": to_list(fc.rename(columns={"forecast": "sales"})), "backtest_metrics": sm, "band": BAND}
 
 
 class Item(BaseModel):
@@ -171,6 +187,8 @@ class Actual(BaseModel):
 
 @app.post("/actuals")
 def post_actuals(rows: list[Actual]):
+    if DEMO:
+        raise HTTPException(403, "demo mode: user data is not stored")
     now = datetime.now(timezone.utc).isoformat()
     pd.DataFrame([r.model_dump() for r in rows]).assign(received_at=now).to_sql(
         "actuals", engine, if_exists="append", index=False)
@@ -199,3 +217,8 @@ def monitoring():
 @app.get("/")
 def dashboard():
     return FileResponse(Path(__file__).parent / "dashboard.html")
+
+
+@app.get("/chart.js")
+def chart_js():  # Chart.js 4.4.1 (MIT) served locally: no CDN dependency at demo time
+    return FileResponse(Path(__file__).parent / "chart.umd.min.js", media_type="text/javascript")
