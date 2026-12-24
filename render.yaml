@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: demand-forecasting-demo
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeploy: true
