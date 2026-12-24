@@ -7,7 +7,7 @@ FastAPI inference, PostgreSQL logging, a dashboard and online accuracy monitorin
 
 ## Dùng thử
 
-**Demo cloud: TODO: link** (chưa deploy; deploy là việc của chủ dự án). Chọn cửa hàng và nhóm hàng, xem dự báo 14 ngày
+**Demo cloud: https://demand-forecasting-demo.onrender.com** (Render free, ngủ sau 15 phút không dùng; lần mở đầu chờ khoảng 1 phút). Chọn cửa hàng và nhóm hàng, xem dự báo 14 ngày
 kèm khoảng 80 %, rồi nhập tồn kho để nhận đề xuất nhập hàng. Giao diện tiếng Việt, dùng được ở 390 px, không cần khoá API,
 không lưu dữ liệu người dùng (`DEMO_MODE=1`).
 
