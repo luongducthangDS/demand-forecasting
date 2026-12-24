@@ -1,0 +1,14 @@
+# Bản demo cloud (Render free): artifacts lấy từ GitHub Release vì artifacts/model.* bị gitignore.
+# Compose/local vẫn dùng Dockerfile (mount ./artifacts).
+FROM python:3.11-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY forecast/ forecast/
+ARG ART_URL=https://github.com/luongducthangDS/demand-forecasting/releases/download/demo-artifacts-v1/demand-artifacts.tar.gz
+ARG ART_SHA=a0f718cb03796a970338b78a349d7be5d2dc1dc260f9e845dd618854a823e24e
+RUN python -c "import hashlib,sys,tarfile,urllib.request as u; b=u.urlopen(sys.argv[1]).read(); assert hashlib.sha256(b).hexdigest()==sys.argv[2], 'sai checksum'; open('/tmp/a.tgz','wb').write(b); tarfile.open('/tmp/a.tgz').extractall('/app/artifacts')" "$ART_URL" "$ART_SHA" && rm /tmp/a.tgz
+ENV ARTIFACTS_DIR=/app/artifacts DEMO_MODE=1 DATABASE_URL=sqlite:////tmp/forecast.db PORT=8000
+EXPOSE 8000
+CMD ["sh", "-c", "exec uvicorn forecast.api:app --host 0.0.0.0 --port $PORT"]

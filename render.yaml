@@ -4,6 +4,6 @@ services:
     runtime: docker
     plan: free
     region: singapore
-    dockerfilePath: ./Dockerfile
+    dockerfilePath: ./Dockerfile.demo
     healthCheckPath: /healthz
     autoDeploy: true
