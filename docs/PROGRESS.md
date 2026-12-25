@@ -35,6 +35,7 @@ Built end to end and public at github.com/luongducthangDS/demand-forecasting.
 
 ## 2026-12-25 (night run)
 - Coverage of the dashboard 80 % band was unmeasured; now `python -m forecast.heldout` also prints it (leave-one-fold-out, ~23.8k series-days per fold, daily, band clipped at 0 like api.py). Mean of 4 folds: 0.8215 with the empirical 1-day z (~1.28-1.34), 0.8153 with normal z 1.2816; per fold 0.805-0.852 (empirical). Band is slightly conservative, no API change. Caveat: 4 folds, all June-August 2017. `tests/test_heldout.py` added.
+- Startup copy measured (2026-12-25, local CPU, fresh SQLite): `publish_artifacts()` 5.4 s for 213,840 history rows + backtest + stats; `import forecast.api` 7.0 s. On Render's 0.1 CPU it is probably much longer (not measured, scaling is a guess). Not optimised: Render's disk is ephemeral so the copy is needed every boot.
 
 ## Known weaknesses
 - Empirical window quantiles are slightly under-covering out of sample for windows ≥ 7 days (0.925-0.932 at nominal 0.95); only 4 folds.
