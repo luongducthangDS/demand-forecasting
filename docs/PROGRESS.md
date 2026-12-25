@@ -33,6 +33,9 @@ Built end to end and public at github.com/luongducthangDS/demand-forecasting.
 - `pytest` 17 passed (without test_api). test_api also passes (19 total).
 - Still open for S0: model into the image (user decision, see above), real deploy.
 
+## 2026-12-25 (night run)
+- Coverage of the dashboard 80 % band was unmeasured; now `python -m forecast.heldout` also prints it (leave-one-fold-out, ~23.8k series-days per fold, daily, band clipped at 0 like api.py). Mean of 4 folds: 0.8215 with the empirical 1-day z (~1.28-1.34), 0.8153 with normal z 1.2816; per fold 0.805-0.852 (empirical). Band is slightly conservative, no API change. Caveat: 4 folds, all June-August 2017. `tests/test_heldout.py` added.
+
 ## Known weaknesses
 - Empirical window quantiles are slightly under-covering out of sample for windows ≥ 7 days (0.925-0.932 at nominal 0.95); only 4 folds.
 - Error on the one national-holiday day in the backtest (2017-08-11) is ~61 % higher than on normal days (0.179 vs 0.112); n=1 day, so holiday handling is effectively unmeasured.
