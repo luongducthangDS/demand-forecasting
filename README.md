@@ -25,10 +25,10 @@ Rolling-origin backtest, 4 origins × 14 days (2017-06-21 → 2017-08-15), 1,782
 
 | Model | MAE | RMSE | WAPE | WAPE std (folds) | Bias |
 |---|---|---|---|---|---|
-| **XGBoost (served)** | **53.4** | **206.9** | **0.113** | 0.012 | −2.7% |
-| LightGBM, Optuna-tuned | 54.6 | 210.4 | 0.115 | 0.013 | −1.8% |
-| LightGBM, default | 54.7 | 209.9 | 0.116 | 0.011 | −2.4% |
-| Seasonal naive (same weekday, last week) | 89.7 | 339.4 | 0.190 | 0.029 | +3.2% |
+| **XGBoost (served)** | **53.4** | **206.8** | **0.113** | 0.010 | −2.4% |
+| LightGBM, Optuna-tuned | 54.1 | 208.3 | 0.114 | 0.012 | −1.6% |
+| LightGBM, default | 54.2 | 207.9 | 0.115 | 0.010 | −2.3% |
+| Seasonal naive (same weekday, last week) | 89.7 | 339.4 | 0.189 | 0.029 | +3.2% |
 | Moving average 28 days | 109.4 | 379.7 | 0.231 | 0.020 | +1.8% |
 
 - WAPE halves vs the moving average (−51%) and drops 40% vs seasonal naive.
