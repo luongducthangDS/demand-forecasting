@@ -5,7 +5,8 @@ from pathlib import Path
 import pytest
 
 ART = Path(os.getenv("ARTIFACTS_DIR", Path(__file__).resolve().parent.parent / "artifacts"))
-pytestmark = pytest.mark.skipif(not (ART / "report.json").exists(), reason="run forecast.train first")
+# report.json is committed but model.* is not, so only the model file proves that training has run.
+pytestmark = pytest.mark.skipif(not any(ART.glob("model.*")), reason="run forecast.train first")
 
 
 @pytest.fixture(scope="module")

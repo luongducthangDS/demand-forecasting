@@ -10,6 +10,5 @@ jobs:
           python-version: "3.11"
           cache: pip
       - run: pip install -r requirements.txt
-      # test_api needs trained model files (gitignored) but report.json is committed, so its skip guard
-      # would not trigger in CI; run it locally after `python -m forecast.train`.
-      - run: python -m pytest -q --ignore=tests/test_api.py
+      # test_api skips itself here: the trained model files are gitignored. Run it after `python -m forecast.train`.
+      - run: python -m pytest -q -rs
